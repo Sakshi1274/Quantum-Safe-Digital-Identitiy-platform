@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Blockchain Identity</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+body {
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #141E30, #243B55);
+}
+
+.container {
+    width: 350px;
+    padding: 30px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(15px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    text-align: center;
+    color: white;
+}
+
+h2 {
+    margin-bottom: 20px;
+}
+
+input {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    border-radius: 10px;
+    border: none;
+    outline: none;
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+.store {
+    background: #00c6ff;
+    color: black;
+}
+
+.verify {
+    background: #00ff9d;
+    color: black;
+}
+
+button:hover {
+    transform: scale(1.05);
+}
+
+#output {
+    margin-top: 15px;
+    font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>🔐 Blockchain Identity</h2>
+
+    <input type="text" id="data" placeholder="Enter your data">
+
+    <button class="store" onclick="store()">Store Identity</button>
+    <button class="verify" onclick="verify()">Verify Identity</button>
+
+    <div id="output"></div>
+</div>
+
+<script>
+async function hashData(data) {
+    const encoder = new TextEncoder();
+    const buffer = await crypto.subtle.digest("SHA-256", encoder.encode(data));
+    return Array.from(new Uint8Array(buffer))
+        .map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function store() {
+    const data = document.getElementById("data").value;
+
+    if (!data) {
+        alert("Enter data first");
+        return;
+    }
+
+    document.getElementById("output").innerHTML = "⏳ Storing...";
+
+    try {
+        const hash = await hashData(data);
+
+        const res = await fetch("http://localhost:3000/store", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ data, hash })
+        });
+
+        const result = await res.json();
+
+        document.getElementById("output").innerHTML =
+            `✅ Stored Successfully <br> 🔗 Tx: ${result.txHash}`;
+
+    } catch (err) {
+        document.getElementById("output").innerHTML =
+            "❌ Error storing data";
+    }
+}
+
+async function verify() {
+    const data = document.getElementById("data").value;
+
+    if (!data) {
+        alert("Enter data first");
+        return;
+    }
+
+    document.getElementById("output").innerHTML = "⏳ Verifying...";
+
+    try {
+        const hash = await hashData(data);
+
+        const res = await fetch("http://localhost:3000/verify", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ hash })
+        });
+
+        const result = await res.json();
+
+        document.getElementById("output").innerHTML =
+            result.verified
+            ? "✅ Verified Successfully"
+            : "❌ Not Verified";
+
+    } catch (err) {
+        document.getElementById("output").innerHTML =
+            "❌ Verification failed";
+    }
+}
+</script>
+
+</body>
+</html>
